@@ -51,6 +51,29 @@ class UserService {
   }
 
   /**
+   * Download a CSV of all users matching the filters
+   * @param {Object} params - Optional filters: name, donation_status (all | donors | non-donors)
+   * @returns {Promise<Blob>} - The CSV file
+   */
+  async exportUsers(params = {}) {
+    if (!getAuthToken()) {
+      throw new Error('Authentication required. Please log in.');
+    }
+
+    const queryString = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        queryString.append(key, value);
+      }
+    });
+
+    const endpoint = `/${this.baseEndpoint}/users/export${queryString.toString() ? `?${queryString.toString()}` : ''}`;
+
+    // Keep the default JSON Accept header so errors (401, 422) come back as JSON
+    return apiService.get(endpoint, { responseType: 'blob' });
+  }
+
+  /**
    * Get user details by ID
    * @param {number} userId - User ID
    * @returns {Promise<Object>} - User details

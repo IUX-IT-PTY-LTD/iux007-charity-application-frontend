@@ -18,6 +18,8 @@ class ApiService {
           ...this.getAuthHeader(),
           ...options.headers,
         },
+        // e.g. 'blob' for file downloads; axios defaults to JSON
+        ...(options.responseType ? { responseType: options.responseType } : {}),
       });
       return response.data;
     } catch (error) {
