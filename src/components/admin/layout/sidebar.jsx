@@ -289,6 +289,55 @@ const useAllModulePermissions = () => {
   };
 };
 
+// Company logo and name at the top of the sidebar, with the signed-in admin below.
+// The logo is scaled to fit a rounded square (never cropped into a circle).
+const SidebarBrand = ({ logoUrl, companyName, isLoadingLogo, adminProfile, isLoadingProfile }) => {
+  const adminName = adminProfile?.name || 'Administrator';
+  const initial = (companyName || adminName).trim().charAt(0).toUpperCase() || 'A';
+
+  return (
+    <div className="flex items-center flex-1 gap-2.5 min-w-0">
+      <Avatar className="h-9 w-9 rounded-md border border-gray-200 bg-white dark:border-gray-700">
+        {logoUrl && (
+          <AvatarImage
+            src={logoUrl}
+            alt={companyName ? `${companyName} logo` : 'Company logo'}
+            className="object-contain p-1"
+          />
+        )}
+        <AvatarFallback
+          className={cn(
+            'rounded-md text-sm font-semibold',
+            isLoadingLogo
+              ? 'animate-pulse bg-gray-100 dark:bg-gray-700'
+              : 'bg-blue-50 text-blue-700 dark:bg-blue-900 dark:text-blue-200'
+          )}
+        >
+          {isLoadingLogo ? null : initial}
+        </AvatarFallback>
+      </Avatar>
+      <div className="flex flex-col min-w-0 text-sm">
+        {isLoadingLogo ? (
+          <span className="h-4 w-32 rounded bg-gray-100 dark:bg-gray-700 animate-pulse" />
+        ) : (
+          <span
+            className="text-[13px] font-semibold leading-tight text-gray-900 dark:text-white line-clamp-2 break-words"
+            title={companyName || undefined}
+          >
+            {companyName || adminName}
+          </span>
+        )}
+        <span
+          className="mt-0.5 text-xs leading-tight text-gray-500 dark:text-gray-400 truncate"
+          title={adminProfile?.email || undefined}
+        >
+          {isLoadingProfile ? 'Loading...' : adminName}
+        </span>
+      </div>
+    </div>
+  );
+};
+
 // Main sidebar component with permission logic
 function AdminSidebarContent() {
   const pathname = usePathname();
@@ -296,6 +345,7 @@ function AdminSidebarContent() {
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
   const [expandedMenus, setExpandedMenus] = React.useState(new Set());
   const [logoUrl, setLogoUrl] = React.useState(null);
+  const [companyName, setCompanyName] = React.useState('');
   const [isLoadingLogo, setIsLoadingLogo] = React.useState(true);
   const { adminProfile, isLoadingProfile, clearProfile } = useAdminContext();
 
@@ -311,9 +361,10 @@ function AdminSidebarContent() {
       try {
         setIsLoadingLogo(true);
         const response = await getAllSettings();
-        const settings = response.data || [];
-        const logoSetting = settings.find(setting => setting.key === 'company_logo');
-        setLogoUrl(logoSetting?.value || null);
+        const settings = Array.isArray(response?.data) ? response.data : [];
+        const getValue = (key) => settings.find((setting) => setting?.key === key)?.value || null;
+        setLogoUrl(getValue('company_logo'));
+        setCompanyName(getValue('company_name') || '');
       } catch (error) {
         console.error('Error fetching logo from settings:', error);
         setLogoUrl(null);
@@ -503,22 +554,13 @@ function AdminSidebarContent() {
       <div className="flex flex-col h-full bg-white dark:bg-gray-800">
         {/* Sidebar Header */}
         <div className="flex items-center h-16 px-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center flex-1 gap-3">
-            <Avatar className="h-8 w-8 border border-gray-200 dark:border-gray-700">
-              {logoUrl && <AvatarImage src={logoUrl} alt="Logo" />}
-              <AvatarFallback className="bg-blue-50 text-blue-700 dark:bg-blue-900 dark:text-blue-200">
-                {isLoadingLogo ? '...' : 'L'}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex flex-col text-sm">
-              <span className="font-medium text-gray-900 dark:text-white">
-                {isLoadingProfile ? 'Loading...' : adminProfile?.name || 'Super Admin'}
-              </span>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                {isLoadingProfile ? '' : adminProfile?.email || 'Administrator'}
-              </span>
-            </div>
-          </div>
+          <SidebarBrand
+            logoUrl={logoUrl}
+            companyName={companyName}
+            isLoadingLogo={isLoadingLogo}
+            adminProfile={adminProfile}
+            isLoadingProfile={isLoadingProfile}
+          />
         </div>
 
         {/* Loading Navigation */}
@@ -551,22 +593,13 @@ function AdminSidebarContent() {
     <div className="flex flex-col h-full bg-white dark:bg-gray-800">
       {/* Sidebar Header */}
       <div className="flex items-center h-16 px-4 border-b border-gray-200 dark:border-gray-700">
-        <div className="flex items-center flex-1 gap-3">
-          <Avatar className="h-8 w-8 border border-gray-200 dark:border-gray-700">
-            {logoUrl && <AvatarImage src={logoUrl} alt="Logo" />}
-            <AvatarFallback className="bg-blue-50 text-blue-700 dark:bg-blue-900 dark:text-blue-200">
-              {isLoadingLogo ? '...' : 'L'}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex flex-col text-sm">
-            <span className="font-medium text-gray-900 dark:text-white">
-              {isLoadingProfile ? 'Loading...' : adminProfile?.name || 'Super Admin'}
-            </span>
-            <span className="text-xs text-gray-500 dark:text-gray-400">
-              {isLoadingProfile ? '' : adminProfile?.email || 'Administrator'}
-            </span>
-          </div>
-        </div>
+        <SidebarBrand
+          logoUrl={logoUrl}
+          companyName={companyName}
+          isLoadingLogo={isLoadingLogo}
+          adminProfile={adminProfile}
+          isLoadingProfile={isLoadingProfile}
+        />
       </div>
 
       {/* Sidebar Navigation */}

@@ -10,6 +10,9 @@ import { useSelector, useDispatch } from 'react-redux';
 import { logout as logoutAction } from '@/store/features/userSlice';
 import  Loader  from '@/components/shared/loader';
 import toast from 'react-hot-toast';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
+
+const DEFAULT_LOGO = '/assets/img/logo.svg';
 
 
 const Header = () => {
@@ -18,7 +21,6 @@ const Header = () => {
   const isAuthenticated = useSelector((state) => state.user.isAuthenticated);
   const cartCount = useSelector((state) => state.user.cart.cartCount);
   const [menus, setMenus] = useState([]);
-  const [settings, setSettings] = useState([]);
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -35,25 +37,11 @@ const Header = () => {
     }
   };
 
-  const fetchSettings = async () => {
-    try {
-      const response = await apiService.get(ENDPOINTS.COMMON.SETTINGS);
-      const settingsData = {
-        site_name:
-          response.data.find((item) => item.key === 'company_name')?.value || 'Default Name',
-        logo:
-          response.data.find((item) => item.key === 'company_logo')?.value ||
-          '/assets/img/logo.svg',
-      };
-      setSettings(settingsData);
-    } catch (error) {
-      console.error('Error fetching settings:', error);
-      setSettings({
-        site_name: 'Default Site Name',
-        logo: '/assets/img/logo.svg',
-      });
-    }
-  };
+  // Company name and logo. While settings are unknown, show a placeholder
+  // instead of the default logo, so the real logo does not "pop in" over it.
+  const { isLoaded: settingsLoaded, getSetting } = useSiteSettings();
+  const siteName = getSetting('company_name') || '';
+  const logo = getSetting('company_logo') || (settingsLoaded ? DEFAULT_LOGO : null);
 
   const handleLogout = async () => {
     try {
@@ -72,7 +60,6 @@ const Header = () => {
 
   useEffect(() => {
     fetchMenus();
-    fetchSettings();
   }, []);
 
   const toggleBurgerMenu = () => {
@@ -117,9 +104,17 @@ const Header = () => {
       {isLoading && <Loader title="Logging Out..." />}
         <div className="flex flex-wrap items-center justify-between gap-5 w-full">
           <Link href="./" className="flex justify-start items-center gap-3">
-            <Image src={settings?.logo || "/assets/img/logo.svg"} width={100} height={100} alt="logo" className="w-8" />
+            {logo ? (
+              <Image src={logo} width={100} height={100} alt={siteName || 'logo'} className="w-8" priority />
+            ) : (
+              <span aria-hidden="true" className="block w-8 h-8 rounded-full bg-gray-100 animate-pulse" />
+            )}
             <span>
-              <strong className="text-primary font-semibold text-lg">{settings?.site_name}</strong>
+              {settingsLoaded ? (
+                <strong className="text-primary font-semibold text-lg">{siteName}</strong>
+              ) : (
+                <span aria-hidden="true" className="block h-5 w-48 max-w-[40vw] rounded bg-gray-100 animate-pulse" />
+              )}
             </span>
           </Link>
 
@@ -142,13 +137,17 @@ const Header = () => {
             {/* Mobile Menu Header */}
             <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-white">
               <Link href="./" onClick={handleMenuLinkClick}>
-                <Image
-                  src={settings?.logo || "/assets/img/logo.svg"}
-                  alt="logo"
-                  width={120}
-                  height={40}
-                  className="h-10 w-auto"
-                />
+                {logo ? (
+                  <Image
+                    src={logo}
+                    alt={siteName || 'logo'}
+                    width={120}
+                    height={40}
+                    className="h-10 w-auto"
+                  />
+                ) : (
+                  <span aria-hidden="true" className="block h-10 w-10 rounded-full bg-gray-100 animate-pulse" />
+                )}
               </Link>
               <button
                 onClick={closeMobileMenu}
