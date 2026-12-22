@@ -41,7 +41,18 @@ const Header = () => {
   // instead of the default logo, so the real logo does not "pop in" over it.
   const { isLoaded: settingsLoaded, getSetting } = useSiteSettings();
   const siteName = getSetting('company_name') || '';
-  const logo = getSetting('company_logo') || (settingsLoaded ? DEFAULT_LOGO : null);
+  // If the configured logo cannot be loaded (bad URL, deleted file), use the default
+  const [failedLogo, setFailedLogo] = useState(null);
+  const configuredLogo = getSetting('company_logo');
+  const logo =
+    configuredLogo && configuredLogo !== failedLogo
+      ? configuredLogo
+      : settingsLoaded || failedLogo
+        ? DEFAULT_LOGO
+        : null;
+  const handleLogoError = () => {
+    if (logo !== DEFAULT_LOGO) setFailedLogo(logo);
+  };
 
   const handleLogout = async () => {
     try {
@@ -105,7 +116,8 @@ const Header = () => {
         <div className="flex flex-wrap items-center justify-between gap-5 w-full">
           <Link href="./" className="flex justify-start items-center gap-3">
             {logo ? (
-              <Image src={logo} width={100} height={100} alt={siteName || 'logo'} className="w-8" priority />
+              // unoptimized: the logo URL comes from settings and may be on any host
+              <Image src={logo} width={100} height={100} alt={siteName || 'logo'} className="w-8" priority unoptimized onError={handleLogoError} />
             ) : (
               <span aria-hidden="true" className="block w-8 h-8 rounded-full bg-gray-100 animate-pulse" />
             )}
@@ -144,6 +156,8 @@ const Header = () => {
                     width={120}
                     height={40}
                     className="h-10 w-auto"
+                    unoptimized
+                    onError={handleLogoError}
                   />
                 ) : (
                   <span aria-hidden="true" className="block h-10 w-10 rounded-full bg-gray-100 animate-pulse" />

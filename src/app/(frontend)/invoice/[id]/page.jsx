@@ -165,12 +165,17 @@ const InvoicePage = () => {
           <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-8">
             <div className="flex justify-between items-start">
               <div className="flex items-center gap-4">
+                {/* unoptimized: the logo URL comes from settings and may be on any host */}
                 <Image
                   src={orgDetails.logo}
                   alt="Organization Logo"
                   width={60}
                   height={60}
+                  unoptimized
                   className="w-15 h-15 rounded-lg bg-white p-2"
+                  onError={(e) => {
+                    e.currentTarget.src = '/assets/img/logo.svg';
+                  }}
                 />
                 <div>
                   <h1 className="text-3xl font-bold">{orgDetails.name}</h1>
