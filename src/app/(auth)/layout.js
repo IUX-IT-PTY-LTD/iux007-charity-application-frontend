@@ -1,20 +1,23 @@
-'use client';
-import { Toaster } from 'react-hot-toast';
+import { headers } from 'next/headers';
 import '../../styles/globals.css';
-import { Provider } from 'react-redux';
-import { PersistGate } from 'redux-persist/integration/react';
-import { store, persistor } from '../../store/store';
+import AuthRoot from './AuthRoot';
+import { fetchSiteSettings, buildSiteMetadata } from '@/lib/siteMetadata';
+
+// Admin login / forgot password: tab title ("<company> - Admin Panel") and
+// favicon (company logo) of the site being visited, rendered on the server.
+export async function generateMetadata() {
+  const host = (await headers()).get('host');
+  return buildSiteMetadata(await fetchSiteSettings(host), {
+    titleSuffix: 'Admin Panel',
+    fallbackTitle: 'Charity Admin',
+  });
+}
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className="flex justify-center items-center h-screen w-full">
-        <Toaster position="bottom-center" />
-        <Provider store={store}>
-          <PersistGate loading={null} persistor={persistor}>
-            {children}
-          </PersistGate>
-        </Provider>
+        <AuthRoot>{children}</AuthRoot>
       </body>
     </html>
   );

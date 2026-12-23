@@ -37,15 +37,22 @@ export async function fetchSiteSettings(host) {
  * Build page metadata (title, description, favicon) from site settings.
  * Only absolute http(s) logo URLs are used as the icon; anything else falls
  * back to /favicon.ico.
+ *
+ * @param {Array|null} settings - Settings list from fetchSiteSettings
+ * @param {object} [options]
+ * @param {string} [options.titleSuffix] - Appended to the company name, e.g. "Admin Panel"
+ * @param {string} [options.fallbackTitle] - Title when no company name is set
  */
-export function buildSiteMetadata(settings) {
+export function buildSiteMetadata(settings, { titleSuffix, fallbackTitle = DEFAULT_TITLE } = {}) {
   const get = (key) => settings?.find((item) => item?.key === key)?.value || null;
-  const name = get('company_name') || DEFAULT_TITLE;
+  const companyName = get('company_name');
+  const name = companyName || DEFAULT_TITLE;
   const logo = get('company_logo');
   const icon = logo && /^https?:\/\//i.test(logo) ? logo : '/favicon.ico';
+  const title = companyName ? (titleSuffix ? `${companyName} - ${titleSuffix}` : companyName) : fallbackTitle;
 
   return {
-    title: name,
+    title,
     description: `${name} - Charity is Noble | Developed By IUX IT Pty Ltd`,
     icons: {
       icon: [{ url: icon }],
