@@ -4,27 +4,15 @@ import React, { useState, useEffect } from 'react';
 import { apiService } from '@/api/services/app/apiService';
 import { ENDPOINTS } from '@/api/config';
 import { useRouter } from 'next/navigation';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
 
 const Footer = () => {
-  const [settingsData, setSettingsData] = useState([]);
+  const { settings: settingsData, isLoaded: settingsLoaded, getSetting } = useSiteSettings();
   const [contactData, setContactData] = useState([]);
-
-  const fetchSettingsData = async () => {
-    try {
-      const response = await apiService.get(ENDPOINTS.COMMON.SETTINGS);
-      if (response.status === 'success') {
-        setSettingsData(response.data);
-        return response.data;
-      }
-    } catch (error) {
-      console.error('Error fetching settings data:', error);
-      throw error;
-    }
-  };
+  const acncLogo = getSetting('acnc_logo');
 
   // Get social media links from settings
   const getSocialMediaLinks = () => {
-    console.log(settingsData);
     const socialKeys = ['facebook', 'instagram', 'twitter', 'linkedin'];
     return socialKeys
       .map(key => {
@@ -48,7 +36,6 @@ const Footer = () => {
   };
 
   useEffect(() => {
-    fetchSettingsData();
     fetchContactData();
   }, []);
 
@@ -57,20 +44,23 @@ const Footer = () => {
       <div className="container mx-auto">
         <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-8 md:gap-4">
           <div className="flex flex-col md:flex-row items-center md:items-start gap-4">
-            <Link href={settingsData.find((item) => item.key === 'acnc_link')?.value || '#'} className="flex items-center justify-center md:justify-start" target="_blank" rel="noopener noreferrer">
-              <Image
-                unoptimized
-                loading="lazy"
-                width={120}
-                height={120}
-                src={
-                  settingsData.find((item) => item.key === 'acnc_logo')?.value ||
-                  '/assets/img/logo.svg'
-                }
-                alt="ACNC Logo"
-                className="w-24 h-24 md:w-20 md:h-20"
-              />
-            </Link>
+            {/* ACNC badge: placeholder while settings load, hidden if none is set
+                (never the company logo in its place) */}
+            {!settingsLoaded ? (
+              <span aria-hidden="true" className="block w-24 h-24 md:w-20 md:h-20 rounded-full bg-gray-800 animate-pulse" />
+            ) : acncLogo ? (
+              <Link href={getSetting('acnc_link') || '#'} className="flex items-center justify-center md:justify-start" target="_blank" rel="noopener noreferrer">
+                <Image
+                  unoptimized
+                  loading="lazy"
+                  width={120}
+                  height={120}
+                  src={acncLogo}
+                  alt="ACNC Logo"
+                  className="w-24 h-24 md:w-20 md:h-20"
+                />
+              </Link>
+            ) : null}
           </div>
 
           {/* Address and Contact Info */}

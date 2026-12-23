@@ -28,6 +28,16 @@ export const getUserDetails = userPermissions.withViewPermission(
 );
 
 /**
+ * Download users as CSV (requires user_view permission)
+ */
+export const exportUsers = userPermissions.withViewPermission(
+  userService.exportUsers.bind(userService),
+  {
+    context: { operation: 'exportUsers' },
+  }
+);
+
+/**
  * Reset user password (requires user_edit permission)
  */
 export const resetUserPassword = userPermissions.withViewPermission(

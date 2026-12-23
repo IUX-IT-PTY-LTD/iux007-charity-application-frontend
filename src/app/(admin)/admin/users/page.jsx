@@ -7,7 +7,7 @@ import { Loader2, FileDown, UserSearch, AlertCircle, Lock, Shield } from 'lucide
 import { format, parseISO, isSameDay, subDays } from 'date-fns';
 
 // Import protected user service
-import { getUsers, getUserDetails } from '@/api/services/admin/protected/userService';
+import { getUsers, getUserDetails, exportUsers } from '@/api/services/admin/protected/userService';
 
 // Import permission hooks and context
 import { PermissionProvider } from '@/api/contexts/PermissionContext';
@@ -50,25 +50,34 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 
+// Save a downloaded file (Blob) under the given name
+const saveBlob = (blob, filename) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
 // Permission-aware export button component
-const PermissionAwareExportButton = () => {
+const PermissionAwareExportButton = ({ onExport, isExporting }) => {
   const userPermissions = useUserPermissions();
 
   if (!userPermissions.canView) {
     return null; // Hide export if user can't even view users
   }
 
-  const handleExportUsers = () => {
-    toast.info('Exporting users...');
-    setTimeout(() => {
-      toast.success('Users exported successfully!');
-    }, 1500);
-  };
-
   return (
-    <Button variant="outline" onClick={handleExportUsers}>
-      <FileDown className="mr-2 h-4 w-4" />
-      Export Users
+    <Button variant="outline" onClick={onExport} disabled={isExporting}>
+      {isExporting ? (
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      ) : (
+        <FileDown className="mr-2 h-4 w-4" />
+      )}
+      {isExporting ? 'Exporting...' : 'Export Users'}
     </Button>
   );
 };
@@ -90,6 +99,7 @@ const UsersPageContent = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [lastUpdateDate, setLastUpdateDate] = useState(new Date().toISOString());
+  const [isExporting, setIsExporting] = useState(false);
 
   // Filter states
   const [searchQuery, setSearchQuery] = useState('');
@@ -315,6 +325,37 @@ const UsersPageContent = () => {
     };
   };
 
+  // Download a CSV of every user matching the current filters (not just the visible page)
+  const handleExportUsers = async () => {
+    if (!userPermissions.canView) {
+      toast.error("You don't have permission to export users");
+      return;
+    }
+    if (isExporting) return;
+
+    setIsExporting(true);
+    const toastId = toast.loading('Exporting users...');
+
+    try {
+      // The backend builds the CSV for every user matching these filters
+      const blob = await exportUsers({
+        name: searchQuery || undefined,
+        donation_status: donationStatus !== 'all' ? donationStatus : undefined,
+      });
+
+      saveBlob(blob, `users-export-${format(new Date(), 'yyyy-MM-dd')}.csv`);
+      toast.success('Users exported', { id: toastId });
+    } catch (error) {
+      console.error('Error exporting users:', error);
+      const message = isPermissionError(error)
+        ? getPermissionErrorMessage(error)
+        : 'Failed to export users. Please try again.';
+      toast.error(message, { id: toastId });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   // Apply sorting and filters, then calculate stats
   const filteredUsers = filterByDonationStatus(users);
   const sortedUsers = sortUsers(filteredUsers);
@@ -419,7 +460,7 @@ const UsersPageContent = () => {
             </p>
           </div>
 
-          <PermissionAwareExportButton />
+          <PermissionAwareExportButton onExport={handleExportUsers} isExporting={isExporting} />
         </div>
 
         {/* User Statistics - only show if user can view */}

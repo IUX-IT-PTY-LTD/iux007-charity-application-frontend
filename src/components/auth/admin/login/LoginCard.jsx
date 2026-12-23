@@ -97,11 +97,13 @@ const LoginCard = () => {
             {settingsLoading ? (
               <div className="animate-pulse bg-gray-200 rounded-full w-8 h-8"></div>
             ) : (
+              // unoptimized: the logo URL comes from settings and may be on any host
               <Image 
                 src={companyLogo} 
                 alt={`${companyName} Logo`} 
                 width={32} 
                 height={32} 
+                unoptimized
                 className="logo"
                 onError={(e) => {
                   e.target.src = '/assets/img/logo.svg';

@@ -273,10 +273,14 @@ const CompanyProfileSection = () => {
             <div className="flex items-center gap-4">
               {editedSetting.value && (
                 <div className="relative w-16 h-16 border border-gray-200 rounded-lg overflow-hidden bg-gray-50">
+                  {/* unoptimized: logo URLs can be on any host (S3, local storage,
+                      another tenant's bucket); the optimizer would reject hosts that
+                      are not listed in next.config.mjs and crash the page */}
                   <Image
                     src={editedSetting.value}
                     alt={getDisplayName(setting.key)}
                     fill
+                    unoptimized
                     className="object-contain"
                     onError={() => {
                       // Handle image load error
