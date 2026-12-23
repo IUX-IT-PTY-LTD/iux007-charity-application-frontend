@@ -16,6 +16,9 @@ export default function DynamicHead() {
       // Update or create favicon
       let favicon = document.querySelector('link[rel="icon"]') || document.createElement('link');
       favicon.rel = 'icon';
+      // The logo can be PNG/JPEG/SVG: drop the type/size of the default .ico
+      favicon.removeAttribute('type');
+      favicon.removeAttribute('sizes');
       favicon.href = finalSettings.logo || '/favicon.ico';
       if (!document.querySelector('link[rel="icon"]')) {
         document.head.appendChild(favicon);
